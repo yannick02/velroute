@@ -1,0 +1,65 @@
+/* VeloRoute / SwissVeloSpots design tokens
+   Source of truth: VeloRoute_Design_Brief.docx v1.0 */
+
+:root {
+  /* Forest (primary / CTA) */
+  --forest: #3A7D44;
+  --forest-dark: #2E6337;
+  --forest-light: #C8E6CB;
+  --forest-pale: #F0F7F1;
+
+  /* Sunset (accent / score / highlight — never CTA) */
+  --sunset: #E07B39;
+  --sunset-dark: #B5601E;
+  --sunset-light: #FAD9C2;
+  --sunset-pale: #FDF3EC;
+
+  /* Stone (warm neutrals) */
+  --stone: #F7F5F0;
+  --stone-200: #EAE8E2;
+  --stone-400: #B4B2A9;
+  --stone-600: #5F5E5A;
+  --stone-900: #2C2C2A;
+
+  /* Semantic */
+  --sky: #4A9EBC;
+  --sky-light: #D8EEF5;
+  --alert: #D94F4F;
+  --sun: #F5C842;
+
+  /* Score traffic light */
+  --score-ideal: var(--forest);
+  --score-good: var(--sunset);
+  --score-mid: var(--sun);
+  --score-poor: var(--alert);
+
+  /* Discipline accents (for road / gravel / mtb segmentation) */
+  --road: #3A7D44;       /* forest */
+  --gravel: #E07B39;     /* sunset */
+  --mtb: #4A9EBC;        /* sky */
+
+  /* Radii */
+  --r-input: 8px;
+  --r-button: 10px;
+  --r-card: 14px;
+  --r-pill: 999px;
+
+  /* Shadows */
+  --shadow-card: 0 1px 2px rgba(44,44,42,0.04), 0 8px 24px rgba(44,44,42,0.06);
+  --shadow-card-hover: 0 2px 4px rgba(44,44,42,0.06), 0 16px 32px rgba(44,44,42,0.10);
+  --shadow-pop: 0 12px 40px rgba(44,44,42,0.18);
+
+  /* Type */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  color: var(--stone-900);
+  background: var(--stone);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button { font-family: inherit; }

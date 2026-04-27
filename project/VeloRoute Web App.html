@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>VeloRoute · SwissVeloSpots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="tokens.css"/>
+<style>
+  /* Hide spinner appearance for our text-styled inputs */
+  input[type="range"] { height: 4px; }
+  ::selection { background: var(--forest-light); color: var(--forest-dark); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script src="data.js?v=3"></script>
+<script type="text/babel" src="icons.jsx"></script>
+<script type="text/babel" src="components.jsx"></script>
+<script type="text/babel" src="screen-home.jsx"></script>
+<script type="text/babel" src="screen-results.jsx"></script>
+<script type="text/babel" src="screen-detail.jsx"></script>
+<script type="text/babel" src="screen-saved.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel">
+const TWEAKS_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "level": "mittel",
+  "heroVariant": "overlay",
+  "cardVariant": "stacked"
+}/*EDITMODE-END*/;
+
+function App() {
+  const [tweaks, setTweak] = useTweaks(TWEAKS_DEFAULTS);
+  const [screen, setScreen] = React.useState("home");
+  const [picked, setPicked] = React.useState(null);
+  const [form, setForm] = React.useState({
+    location: "Bern HB",
+    date: "Sa, 12. April",
+    time: "09:00",
+    maxTravel: "120",
+    discipline: "road",
+    level: tweaks.level,
+  });
+
+  // Keep form.level in sync with tweaks
+  React.useEffect(() => { setForm((f) => ({ ...f, level: tweaks.level })); }, [tweaks.level]);
+
+  const goResults = () => { setScreen("results"); window.scrollTo({ top: 0, behavior: "instant" }); };
+  const goDetail = (d) => { setPicked(d); setScreen("detail"); window.scrollTo({ top: 0, behavior: "instant" }); };
+  const goHome = () => { setScreen("home"); window.scrollTo({ top: 0, behavior: "instant" }); };
+  const goSaved = () => { setScreen("saved"); window.scrollTo({ top: 0, behavior: "instant" }); };
+
+  const handleNav = (id) => {
+    if (id === "home") goHome();
+    else if (id === "results") goResults();
+    else if (id === "saved") goSaved();
+    else goHome();
+  };
+
+  const navActive = screen === "detail" ? "results" : screen;
+
+  return (
+    <>
+      <TopNav active={navActive} onNav={handleNav} location={form.location}/>
+      {screen === "home" && (
+        <HomeScreen
+          form={form} setForm={setForm} onSubmit={goResults}
+          heroVariant={tweaks.heroVariant}
+          destinations={window.VR_DESTINATIONS}
+          onPick={goDetail}
+        />
+      )}
+      {screen === "results" && (
+        <ResultsScreen
+          destinations={window.VR_DESTINATIONS}
+          onPick={goDetail}
+          cardVariant={tweaks.cardVariant}
+        />
+      )}
+      {screen === "detail" && (
+        <DetailScreen d={picked || window.VR_DESTINATIONS[0]} onBack={goResults}/>
+      )}
+      {screen === "saved" && (
+        <SavedScreen destinations={window.VR_DESTINATIONS} onOpen={goDetail}/>
+      )}
+
+      <TweaksPanel title="Tweaks" subtitle="Designer-Variationen">
+        <TweakSection title="Nutzer-Level" subtitle="Wirkt sich auf Routen-Empfehlungen aus">
+          <TweakRadio
+            value={tweaks.level}
+            onChange={(v) => setTweak("level", v)}
+            options={[
+              { value: "anfaenger", label: "Anfänger" },
+              { value: "mittel", label: "Mittel" },
+              { value: "profi", label: "Profi" },
+            ]}
+          />
+        </TweakSection>
+        <TweakSection title="Hero-Layout (Home)">
+          <TweakRadio
+            value={tweaks.heroVariant}
+            onChange={(v) => setTweak("heroVariant", v)}
+            options={[
+              { value: "overlay", label: "Overlay" },
+              { value: "split", label: "Split" },
+            ]}
+          />
+        </TweakSection>
+        <TweakSection title="Card-Layout (Results)">
+          <TweakRadio
+            value={tweaks.cardVariant}
+            onChange={(v) => setTweak("cardVariant", v)}
+            options={[
+              { value: "stacked", label: "Stacked" },
+              { value: "horizontal", label: "Horizontal" },
+            ]}
+          />
+        </TweakSection>
+        <TweakSection title="Screen-Sprung">
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <TweakButton onClick={goHome}>→ Home</TweakButton>
+            <TweakButton onClick={goResults}>→ Ergebnisliste</TweakButton>
+            <TweakButton onClick={() => goDetail(window.VR_DESTINATIONS[0])}>→ Destination Detail</TweakButton>
+          </div>
+        </TweakSection>
+      </TweaksPanel>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+
+</body>
+</html>
