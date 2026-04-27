@@ -163,7 +163,8 @@ def _render_filter_sidebar(filters: dict) -> dict:
     return updated
 
 
-def render_results(destinations: list[Destination], card_variant: str, on_pick) -> None:
+def render_results(destinations: list[Destination], card_variant: str, on_pick,
+                   ml_scores: dict[str, int] | None = None) -> None:
     if "filters" not in st.session_state:
         st.session_state.filters = {
             "disciplines":  ["road", "gravel", "mtb"],
@@ -195,7 +196,8 @@ def render_results(destinations: list[Destination], card_variant: str, on_pick) 
     ]
     sort_key = st.session_state.sort
     if sort_key == "score":
-        filtered.sort(key=lambda d: d.score, reverse=True)
+        # ML scores take priority when available
+        filtered.sort(key=lambda d: (ml_scores or {}).get(d.id, d.score), reverse=True)
     elif sort_key == "distance":
         filtered.sort(key=lambda d: d.distance_km)
     elif sort_key == "travel":
@@ -233,9 +235,29 @@ text-transform:uppercase;margin-bottom:6px;">Karte · ÖV-Verbindungen ab Bern H
             st.info("🔍 Keine Destinationen gefunden — passe die Filter an.")
             return
 
+        def _ml_badge(d: Destination) -> str:
+            if not ml_scores or d.id not in ml_scores:
+                return ""
+            ml = ml_scores[d.id]
+            delta = ml - d.score
+            ml_c = score_color(ml)
+            sign = "+" if delta > 0 else ""
+            delta_c = "#3A7D44" if delta > 0 else ("#D94F4F" if delta < 0 else "#5F5E5A")
+            return (
+                f'<div style="background:#F0F7F1;border:1px solid #C8E6CB;border-radius:8px;'
+                f'padding:5px 12px;margin:5px 0 8px;font-family:var(--font);font-size:12px;'
+                f'display:flex;align-items:center;gap:10px;">'
+                f'<span style="font-size:10px;font-weight:700;color:#3A7D44;'
+                f'text-transform:uppercase;letter-spacing:0.4px;">🤖 ML-Score</span>'
+                f'<span style="font-size:17px;font-weight:700;color:{ml_c};">{ml}</span>'
+                f'<span style="color:{delta_c};font-weight:600;">{sign}{delta} vs. Basis</span>'
+                f'</div>'
+            )
+
         if card_variant == "horizontal":
             for d in filtered:
                 st.markdown(card_horizontal_html(d), unsafe_allow_html=True)
+                st.markdown(_ml_badge(d), unsafe_allow_html=True)
                 c1, c2 = st.columns([3, 1])
                 with c2:
                     if st.button("Details →", key=f"pick_{d.id}", use_container_width=True, type="primary"):
@@ -250,6 +272,7 @@ text-transform:uppercase;margin-bottom:6px;">Karte · ÖV-Verbindungen ab Bern H
                 for j, d in enumerate(pair):
                     with cols[j]:
                         st.markdown(card_stacked_html(d), unsafe_allow_html=True)
+                        st.markdown(_ml_badge(d), unsafe_allow_html=True)
                         if st.button("Details →", key=f"pick_{d.id}",
                                      use_container_width=True, type="primary"):
                             on_pick(d)

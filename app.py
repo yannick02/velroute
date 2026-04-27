@@ -134,6 +134,20 @@ with st.sidebar:
         format_func=lambda x: "Stacked" if x == "stacked" else "Horizontal",
     )
 
+    # ── ML section ───────────────────────────────────────────────
+    use_ml = st.toggle("🤖 ML-Empfehlungen", value=True, key="use_ml",
+                        help="Personalisierte Scores via Gradient Boosting")
+    if use_ml:
+        from ml.features import UserContext
+        ctx = UserContext(
+            discipline=st.session_state.form.get("discipline", "road"),
+            level=st.session_state.form.get("level", "mittel"),
+            max_travel=int(st.session_state.form.get("maxTravel", 120)),
+        )
+        from ml.streamlit_ui import render_ml_sidebar
+        render_ml_sidebar(ctx)
+    st.session_state["use_ml"] = use_ml
+
     st.markdown("**SBB Live-Daten**")
     use_live_sbb = st.toggle("Live SBB API", value=False, key="live_sbb",
                               help="Verbindungen live von transport.opendata.ch abrufen")
@@ -175,10 +189,26 @@ if screen == "home":
 
 elif screen == "results":
     from screen_results import render_results
+    ml_scores: dict[str, int] = {}
+    if st.session_state.get("use_ml", True):
+        try:
+            from ml.streamlit_ui import get_service
+            from ml.features import UserContext
+            ctx = UserContext(
+                discipline=st.session_state.form.get("discipline", "road"),
+                level=st.session_state.form.get("level", "mittel"),
+                max_travel=int(st.session_state.form.get("maxTravel", 120)),
+            )
+            svc = get_service()
+            for scored in svc.rank(destinations, ctx):
+                ml_scores[scored.destination.id] = scored.ml_score
+        except Exception:
+            pass
     render_results(
         destinations=destinations,
         card_variant=st.session_state.card_variant,
         on_pick=lambda d: (go("detail", d), st.rerun()),
+        ml_scores=ml_scores,
     )
 
 elif screen == "detail":
