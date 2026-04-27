@@ -142,7 +142,8 @@ border-radius:14px;height:280px;position:relative;overflow:hidden;border:1px sol
 </div>""", unsafe_allow_html=True)
 
 
-def render_detail(d: Destination, on_back) -> None:
+def render_detail(dest: Destination, on_back) -> None:
+    d = dest
     c = DISCIPLINES[d.discipline]["color"]
     sc = score_color(d.score)
 
